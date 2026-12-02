@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="ru">
+<title>Бар на Маяковского — финмодель</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Ночной коктейльный бар: чернильно-фиолетовый фон, розово-малиновый акцент, небесная выручка. Слева пульт, справа вывод → KPI → графики → таблицы */
+:root{
+  color-scheme:dark;
+  --bg:#0f0d15; --bg2:#14111c; --card:#18141f; --card2:#1f1a29; --line:rgba(240,236,246,.09); --line2:rgba(240,236,246,.17);
+  --ink:#f1edf6; --muted:#9a92a8; --faint:#665e74;
+  --acc:#ec5f86; --acc-ink:#1d0711; --acc-soft:rgba(236,95,134,.13); --acc-glow:rgba(236,95,134,.22);
+  --pos:#3fbf9b; --neg:#ff8a5c; --rev:#7fb6ff; --pos-soft:rgba(63,191,155,.13); --neg-soft:rgba(255,138,92,.14);
+  --f-ui:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-disp:"Avenir Next Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",system-ui,sans-serif;
+  --f-mono:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:radial-gradient(1100px 520px at 6% -10%,var(--acc-glow),transparent 60%),radial-gradient(900px 520px at 100% 0,rgba(127,182,255,.10),transparent 60%),var(--bg);color:var(--ink);font:14px/1.45 var(--f-ui);min-height:100vh}
+.wrap{max-width:1400px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:22px 56px}
+h1,h2,h3{margin:0;text-wrap:balance}
+.eyebrow{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)} .neg{color:var(--neg)} .pos{color:var(--pos)} .amb{color:var(--acc)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+.brand{display:flex;flex-direction:column;gap:6px;min-width:0}
+.brand h1{font:800 clamp(2rem,4.2vw,3.3rem)/.95 var(--f-disp);font-stretch:condensed;letter-spacing:-.02em}
+.brand h1 span{color:var(--acc)}
+.status{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;padding:4px 10px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);background:rgba(255,255,255,.02)}
+.chip .dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.chip.ok{color:var(--pos);border-color:rgba(63,191,155,.4)} .chip.ok .dot{background:var(--pos)}
+.chip.warn{color:var(--neg);border-color:rgba(255,138,92,.45)} .chip.warn .dot{background:var(--neg)}
+.chip.demo{color:var(--acc);border-color:rgba(236,95,134,.45)} .chip.demo .dot{background:var(--acc)}
+.linkbtn{background:none;border:0;color:var(--muted);font-size:.78rem;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:2px}
+.linkbtn:hover{color:var(--ink)}
+.tabs{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--line);flex-wrap:wrap}
+.tabs button{border:0;background:transparent;color:var(--muted);padding:9px 16px;border-radius:10px;cursor:pointer;font-weight:650;font-size:.88rem}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink)}
+.layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:1000px){.layout{grid-template-columns:minmax(0,1fr)}}
+.main{display:flex;flex-direction:column;gap:22px;min-width:0}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:18px 20px;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.card-h h2{font:700 1.25rem/1.1 var(--f-disp);font-stretch:condensed}
+.panel{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+@media (max-width:1000px){.panel{position:static;max-height:none}}
+.panel>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.panel>summary::-webkit-details-marker{display:none}
+.panel>summary h2{font:700 1.25rem var(--f-disp);font-stretch:condensed}
+.pgroup{display:flex;flex-direction:column;gap:3px;margin-top:14px}
+.pgroup h3{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 142px 20px;gap:8px;align-items:center;padding:5px 6px;border-radius:9px}
+.prow label{font-size:.84rem;line-height:1.2}
+.prow .hint{display:block;font-size:.68rem;color:var(--faint)}
+.prow.changed{background:var(--acc-soft)}
+.prow.changed label{color:var(--acc)}
+.inp{display:flex;align-items:center;border:1px solid var(--line2);border-radius:8px;background:var(--bg2);padding:0 8px;transition:border-color .15s}
+.inp:focus-within{border-color:var(--acc)}
+.inp input{width:100%;border:0;background:transparent;font:500 .86rem var(--f-mono);padding:6px 0;text-align:right;min-width:0;font-variant-numeric:tabular-nums}
+.inp input:focus{outline:none}
+.inp .u{font-size:.7rem;color:var(--muted);margin-left:5px;white-space:nowrap}
+.reset{border:0;background:transparent;color:var(--acc);cursor:pointer;font-size:1rem;padding:0;visibility:hidden}
+.prow.changed .reset{visibility:visible}
+.prow.ro .val{font:500 .84rem var(--f-mono);text-align:right;color:var(--muted);padding-right:9px}
+.actions{display:flex;flex-direction:column;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.btn{border:1px solid var(--line2);background:transparent;padding:10px 12px;border-radius:10px;cursor:pointer;font-weight:650;font-size:.85rem}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn[disabled]{opacity:.4;cursor:not-allowed;filter:none}
+.note{font-size:.74rem;color:var(--muted)}
+.savebox{display:flex;flex-direction:column;gap:8px;background:var(--bg2);border:1px solid var(--line2);border-radius:12px;padding:12px}
+.savebox ul{margin:0;padding-left:16px;font-size:.8rem;display:flex;flex-direction:column;gap:2px}
+.savebox .row2{display:flex;gap:8px}
+.savebox input{flex:1;min-width:0;background:var(--card);border:1px solid var(--line2);border-radius:8px;padding:8px 10px}
+.msg{font-size:.8rem;border-radius:8px;padding:8px 10px}
+.msg.err{background:var(--neg-soft);color:var(--neg)} .msg.ok{background:var(--pos-soft);color:var(--pos)}
+.hero{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:18px 32px;align-items:center;background:radial-gradient(600px 260px at 0% 0%,var(--acc-glow),transparent 70%),linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:22px;padding:24px 26px}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero .bignum{font:800 clamp(3rem,7vw,5.4rem)/.9 var(--f-disp);font-stretch:condensed;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.hero .bignum small{font-size:.38em;font-weight:700;letter-spacing:0;margin-left:6px}
+.hero p{margin:0;font-size:1.02rem;max-width:70ch}
+.hero .facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:14px}
+.fact{display:flex;flex-direction:column;gap:2px}
+.fact b{font:700 1.35rem/1.1 var(--f-disp);font-stretch:condensed;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:1100px){.kpis{grid-template-columns:minmax(0,1fr)}}
+.kpi{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.kpi .v{font:800 2.3rem/1 var(--f-disp);font-stretch:condensed;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:.45em;font-weight:700;letter-spacing:0;margin-left:4px;color:var(--muted)}
+.years{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;border-top:1px solid var(--line);padding-top:10px}
+.yr{display:flex;flex-direction:column;gap:1px;min-width:0}
+.yr span{font-size:.7rem;color:var(--muted);letter-spacing:.06em}
+.yr b{font:700 1.02rem var(--f-disp);font-stretch:condensed;font-variant-numeric:tabular-nums;white-space:nowrap}
+.yr i{font-style:normal;font-size:.74rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.78rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font:11px var(--f-ui);fill:var(--muted)}
+.chart .lbl{fill:var(--ink);font-weight:600}
+.tip{position:absolute;pointer-events:none;background:#f6f1f8;color:#1a1020;font-size:.78rem;line-height:1.4;padding:7px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-100%);margin-top:-10px;z-index:3;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+.tip b{font-variant-numeric:tabular-nums}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+@media (max-width:780px){.duo{grid-template-columns:minmax(0,1fr)}}
+.tscroll{overflow-x:auto;margin:0 -4px}
+table{border-collapse:collapse;width:100%;font-size:.84rem;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+thead th{font-size:.7rem;color:var(--muted);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+tr.total td{font-weight:700}
+tr.sub td{color:var(--muted)}
+th.on,td.on{background:var(--acc-soft)}
+th:first-child.on,td:first-child.on{background:var(--card)}
+select{background:var(--bg2);border:1px solid var(--line2);border-radius:8px;padding:6px 8px}
+.pill{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--neg-soft);color:var(--neg)}
+ul.assume{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px;max-width:95ch;color:var(--muted)}
+ul.assume b{color:var(--ink);font-weight:600}
+.gate{min-height:80vh;display:grid;place-items:center}
+.gate form{width:min(400px,100%);background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:14px}
+.gate h1{font:800 2.4rem/.95 var(--f-disp);font-stretch:condensed}
+.gate h1 span{color:var(--acc)}
+.gate input{background:var(--bg2);border:1px solid var(--line2);border-radius:10px;padding:12px 14px;font-size:1rem}
+.loading{color:var(--muted);text-align:center;padding:80px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap" id="app"><div class="loading">Загрузка…</div></div>
+
+<script>
+/* ======== Настройка ======== */
+const API_URL = "__API_URL__";   // адрес веб-приложения Apps Script (…/exec)
+const DEMO = null;           // для GitHub-версии здесь null: данные приходят только из таблицы после ввода пароля
+const AREA_M2 = 350;
+
+/* Движок расчёта: повторяет формулы листа «ФМ ПЛАН» (Бар на Маяковского) */
+function buildModel(d){
+  const z=a=>(a||[]).map(v=>+v||0);
+  const [sy,sm]=String(d.start||'2027-03-01').split('-').map(Number);
+  return{
+    start:{y:sy,m:sm-1},
+    season:z(d.rows.season),days:z(d.rows.days),priceStep:z(d.rows.priceStep),fotStep:z(d.rows.fotStep),rentStep:z(d.rows.rentStep),aupStep:z(d.rows.aupStep),
+    checkCap:d.checkCap||1e9,
+    fixed:(d.fixed||[]).map(x=>({name:x.name,v:+x.v||0})),service:(d.service||[]).map(x=>({name:x.name,v:+x.v||0})),
+    rent:d.consts.rent,utilities:d.consts.utilities,acquiring:d.consts.acquiring,hiring:d.consts.hiring,funds:d.consts.funds,insurance:d.consts.insurance,ndfl:d.consts.ndfl,
+    scenarios:Object.fromEntries(d.scenarios.map(s=>[s.id,{id:s.id,name:niceName(s.id),...s.p,ramp:[s.p.ramp1,s.p.ramp2,s.p.ramp3],formula:s.formula||{}}])),
+    general:{...d.general},genFormula:d.genFormula||{}
+  };
+}
+function niceName(id){const w=String(id).replace(/\(.*?\)/g,'').trim().toLowerCase();return w.charAt(0).toUpperCase()+w.slice(1)}
+
+function calc(M,sc,g){
+  const n=36,avgS=M.season.slice(0,12).reduce((a,b)=>a+b,0)/12;
+  const K=['turnover','gpd','guests','check','revenue','hookahRev','cogs','gross','indirect','pbt','taxes','np','balance','purchase','fot','hookahPay','pctLine','rent','util','fixed','service','acq','aupSum','admin','commercial','vat','usn','cashOut','insur'];
+  const o={};K.forEach(k=>o[k]=[]);
+  let fot,rent,off,chk,hire;const fx=[],sv=[],au={};
+  for(let i=0;i<n;i++){
+    const cal=M.start.m+i,yr=Math.floor(cal/12);           // календарный год от старта: YEAR(C7)-YEAR($C$7)
+    const ramp=i<3?sc.ramp[i]:1;
+    const t=Math.min(sc.turnover*M.season[i]/avgS*Math.pow(1+sc.growth,yr)*ramp,sc.cap);
+    const gpd=g.capacity*t,guests=gpd*M.days[i];
+    chk=i===0?sc.check:Math.min(M.checkCap,chk*(1+sc.checkGrowth+M.priceStep[i]));
+    const rev=guests*chk,hook=gpd*g.hookahShare*g.hookahPrice*M.days[i];
+    fot=i===0?sc.fotLine:fot*(1+M.fotStep[i]);
+    rent=i===0?M.rent:rent*(1+M.rentStep[i]);
+    off=i===0?g.officialFot:off*(1+M.rentStep[i]);
+    const purch=rev*sc.purchase,hpay=hook*g.hookahPct,pctL=rev*g.pctLine;
+    const cogs=purch+M.fotStep[i]+fot+hpay+pctL+M.rentStep[i]+rent+M.utilities;   // =SUM(31:38), в т.ч. строки процентов
+    let fixed=0,service=0;
+    M.fixed.forEach((x,j)=>{fx[j]=i===0?x.v:fx[j]*(1+M.rentStep[i]);fixed+=fx[j]});
+    M.service.forEach((x,j)=>{sv[j]=i===0?x.v:sv[j]*(1+M.rentStep[i]);service+=sv[j]});
+    for(const k of ['aup','commDept','finDept','housemaster'])au[k]=i===0?g[k]:au[k]*(1+M.aupStep[i]);
+    const aupSum=au.aup+au.commDept+au.finDept+au.housemaster+rev*g.premAup+rev*g.ceo;
+    hire=i===0?M.hiring:hire*(1+M.rentStep[i]);
+    const admin=hire+rev*M.funds,acq=rev*M.acquiring,comm=rev*sc.commercial;
+    const indirect=fixed+service+acq+aupSum+admin+comm,gross=rev-cogs,pbt=gross-indirect;
+    const vat=rev-rev/(1+g.vat),usn=rev*g.usn,cashOut=(aupSum+fot+pctL+hpay-off)*g.cashOut,insur=off*(M.insurance+M.ndfl);
+    const taxes=vat+usn+cashOut+insur,np=pbt-taxes,bal=(i===0?-g.invest:o.balance[i-1])+np;
+    const r={turnover:t,gpd,guests,check:chk,revenue:rev,hookahRev:hook,cogs,gross,indirect,pbt,taxes,np,balance:bal,purchase:purch,fot,hookahPay:hpay,pctLine:pctL,rent,util:M.utilities,fixed,service,acq,aupSum,admin,commercial:comm,vat,usn,cashOut,insur};
+    for(const k in r)o[k].push(r[k]);
+  }
+  // календарные годы, как SUMIFS в SUMMARY
+  const years=[];for(let i=0;i<n;i++){const y=M.start.y+Math.floor((M.start.m+i)/12);let e=years.find(x=>x.y===y);if(!e){e={y,idx:[]};years.push(e)}e.idx.push(i)}
+  const yrs=years.map(({y,idx})=>{const s=k=>idx.reduce((a,i)=>a+o[k][i],0),days=idx.reduce((a,i)=>a+M.days[i],0);
+    return{y,months:idx.length,revenue:s('revenue'),np:s('np'),guests:s('guests'),days,avgRev:s('revenue')/idx.length,avgNp:s('np')/idx.length,margin:s('np')/s('revenue')}});
+  let minBal=Infinity,minIdx=0;o.balance.forEach((b,i)=>{if(b<minBal){minBal=b;minIdx=i}});
+  return{m:o,yrs,minBal,minIdx,payback:o.balance.findIndex(b=>b>0),firstPlus:o.np.findIndex(v=>v>0),extra:Math.max(0,-minBal-g.invest),totalNeed:Math.max(g.invest,-minBal)};
+}
+if(typeof module!=='undefined')module.exports={buildModel,calc,niceName};
+
+
+/* ======== Форматирование ======== */
+const NBSP=' ';
+const nf0=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
+const nf1=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1});
+const minus=s=>String(s).replace(/^-/,'−');
+const mln=v=>minus(nf1.format(v/1e6))+NBSP+'млн';
+const tys=v=>minus(nf0.format(v/1e3))+NBSP+'тыс.';
+const rub=v=>minus(nf0.format(v))+NBSP+'₽';
+const pct=v=>minus(nf1.format(v*100))+'%';
+const MON=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+let START={y:2027,m:2};
+const mLabel=i=>{const t=START.m+i;return MON[t%12]+' '+(START.y+Math.floor(t/12))};
+const yearOf=i=>START.y+Math.floor((START.m+i)/12);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let D=null,M=null;
+
+/* ======== Параметры ======== */
+const SCEN_P=[
+  {k:'turnover',l:'Оборачиваемость средняя',u:'×',dec:3},
+  {k:'check',l:'Средний чек на старте',u:'₽',dec:0},
+  {k:'checkGrowth',l:'Прирост чека',u:'% в мес.',pct:1,dec:2},
+  {k:'growth',l:'Рост гостей',u:'% в год',pct:1,dec:1},
+  {k:'purchase',l:'Закуп',u:'% выр.',pct:1,dec:1},
+  {k:'commercial',l:'Коммерческие расходы',u:'% выр.',pct:1,dec:1},
+  {k:'fotLine',l:'ФОТ линейки',u:'₽',dec:0},
+];
+const GEN_P=[
+  {k:'capacity',l:'Вместимость',u:'чел.',dec:0},
+  {k:'invest',l:'Стартовые инвестиции',u:'₽',dec:0},
+  {k:'pctLine',l:'Проценты линейке, KPI',u:'% выр.',pct:1,dec:1},
+  {k:'hookahPrice',l:'Цена кальяна',u:'₽',dec:0},
+  {k:'hookahShare',l:'Кальянов на гостя',u:'шт.',dec:2},
+  {k:'hookahPct',l:'Кальянщикам',u:'% кальян.',pct:1,dec:1},
+  {k:'aup',l:'АУП',u:'₽',dec:0},
+  {k:'commDept',l:'Коммерческий отдел',u:'₽',dec:0},
+  {k:'finDept',l:'Финотдел',u:'₽',dec:0},
+  {k:'housemaster',l:'Хаусмастер',u:'₽',dec:0},
+  {k:'premAup',l:'Премии АУП',u:'% выр.',pct:1,dec:1},
+  {k:'ceo',l:'Гендиректор',u:'% выр.',pct:1,dec:1},
+  {k:'officialFot',l:'Официальный ФОТ',u:'₽',dec:0},
+  {k:'vat',l:'НДС',u:'%',pct:1,dec:0},
+  {k:'usn',l:'УСН',u:'% выр.',pct:1,dec:1},
+  {k:'cashOut',l:'Налог на вывод',u:'%',pct:1,dec:1},
+];
+const state={scen:null,ovS:{},ovG:{},period:'y',saveOpen:false,msg:null,pass:null};
+const sc=()=>({...M.scenarios[state.scen],...state.ovS});
+const gen=()=>({...M.general,...state.ovG});
+const run=(s,g)=>calc(M,s,g);
+function fmtIn(p,v){const x=p.pct?v*100:v;return new Intl.NumberFormat('ru-RU',{maximumFractionDigits:p.dec,minimumFractionDigits:0}).format(x)}
+function parseIn(p,s){const x=parseFloat(String(s).replace(/[\s  ]/g,'').replace(',','.'));if(!isFinite(x))return null;return p.pct?x/100:x}
+function baseId(){const ids=Object.keys(M.scenarios);return ids.find(k=>/базов/i.test(k))||ids[0]}
+
+/* ======== Сеть ======== */
+async function api(body){
+  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'});
+  if(!r.ok)throw new Error('сервер ответил '+r.status);
+  return r.json();
+}
+const store={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+
+/* ======== Вход ======== */
+function showGate(err){
+  document.getElementById('app').innerHTML=`<div class="gate"><form id="gate" autocomplete="off">
+    <span class="eyebrow">Финансовая модель</span><h1>Бар<br><span>на Маяковского</span></h1>
+    <label class="note" for="pw">Пароль для просмотра</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    ${err?`<div class="msg err" role="alert">${esc(err)}</div>`:''}
+    <button class="btn primary" type="submit">Войти</button>
+    <span class="note">Цифры загружаются из Google-таблицы только после проверки пароля.</span></form></div>`;
+  const f=document.getElementById('gate');document.getElementById('pw').focus();
+  f.onsubmit=async e=>{e.preventDefault();const pw=document.getElementById('pw').value;const b=f.querySelector('button');b.disabled=true;b.textContent='Проверяю…';await login(pw)};
+}
+async function login(pw){
+  try{const d=await api({action:'load',pass:pw});
+    if(!d.ok){store.del('mp');return showGate(d.error||'Не удалось войти')}
+    state.pass=pw;store.set('mp',pw);start(d);
+  }catch(e){showGate('Не удалось связаться с таблицей: '+e.message)}
+}
+
+/* ======== Каркас ======== */
+function start(d){
+  D=d;M=buildModel(d);START=M.start;
+  if(!state.scen||!M.scenarios[state.scen])state.scen=baseId();
+  const r0=run(M.scenarios[baseId()],M.general);
+  const ysel=r0.yrs.map((y,i)=>`<option value="${i}">${y.y} по месяцам</option>`).join('');
+  document.getElementById('app').innerHTML=`
+  <header class="top">
+    <div class="brand"><span class="eyebrow">Финансовая модель · Казань · ${AREA_M2} м² · 36 месяцев с ${mLabel(0)}</span><h1>Бар <span>на Маяковского</span></h1>
+      <div class="status" id="status"></div></div>
+    <nav class="tabs" id="tabs" aria-label="Сценарий"></nav>
+  </header>
+  <div class="layout">
+    <details class="panel" id="panel" open><summary><h2>Пульт параметров</h2><span class="note" id="chg"></span></summary>
+      <div id="params"></div>
+      <div class="actions" id="actions"></div></details>
+    <main class="main">
+      <section class="hero" id="hero" aria-live="polite"></section>
+      <section class="kpis" id="kpis"></section>
+      <section class="card"><div class="card-h"><h2>Выручка и чистая прибыль по месяцам</h2>
+        <div class="legend"><span><i style="background:var(--rev)"></i>Выручка</span><span><i style="background:var(--pos)"></i>Прибыль</span><span><i style="background:var(--neg)"></i>Убыток</span></div></div>
+        <div class="chart" id="chRev"></div></section>
+      <section class="card"><div class="card-h"><h2>Деньги нарастающим итогом</h2><span class="note">стартовые инвестиции + прибыль и убытки по месяцам</span></div>
+        <div class="chart" id="chBal"></div></section>
+      <div class="duo">
+        <section class="card"><div class="card-h"><h2>Гостей в день</h2><span class="note" id="capNote"></span></div><div class="chart" id="chGuests"></div></section>
+        <section class="card"><div class="card-h"><h2>Средний чек</h2><span class="note" id="chkNote"></span></div><div class="chart" id="chCheck"></div></section>
+      </div>
+      <section class="card"><div class="card-h"><h2>Сравнение сценариев</h2><span class="note">общие параметры — как на пульте</span></div>
+        <div class="tscroll"><table id="cmp"></table></div></section>
+      <section class="card"><div class="card-h"><h2>Прибыли и убытки</h2>
+        <label class="note">Период <select id="plPeriod"><option value="y">по годам</option>${ysel}</select></label></div>
+        <div class="tscroll"><table id="pl"></table></div></section>
+      <section class="card"><div class="card-h"><h2>Допущения</h2></div>
+        <ul class="assume">
+          <li><b>Помещение.</b> ${AREA_M2} м² на ул. Маяковского, Казань, с верандой. Коктейльный бар без кухни: кейтеринг и бесплатные закуски, кальяны, диджеи каждый день. Вс–чт 18:00–02:00, пт–сб 18:00–05:00.</li>
+          <li><b>Гости в день</b> = вместимость (${nf0.format(M.general.capacity)} человек одновременно) × оборачиваемость × сезонность × выход на мощность × рост за год, но не выше потолка оборачиваемости.</li>
+          <li><b>Профиль недели (база).</b> Пн–ср по 33 гостя и чт 88 гостей с чеком 2 200 ₽, пт–сб по 319 гостей с чеком 3 300 ₽, вс 55 гостей по 2 200 ₽. Средний чек взвешен по гостям.</li>
+          <li><b>Кальяны</b> — часть выручки: ${nf1.format(M.general.hookahShare)} кальяна на гостя по ${rub(M.general.hookahPrice)}, кальянщикам ${pct(M.general.hookahPct)} от выручки кальянов.</li>
+          <li><b>Сезонность</b> с учётом веранды и летних отъездов, нормирована к среднему 1: пик в декабре и мае, провал в январе–феврале. Выход на мощность — первые три месяца.</li>
+          <li><b>Чек</b> растёт от допродаж каждый месяц и от индексации цен раз в год, потолок ${nf0.format(M.checkCap)} ₽.</li>
+          <li><b>Расходы.</b> Аренда ${rub(M.rent)} в месяц, коммуналка ${rub(M.utilities)}. ФОТ линейки по сезонному графику, аренда, постоянные расходы и АУП индексируются +10% в год. Налоги: УСН, налог на вывод неофициальной части ФОТ, взносы с официального ФОТ. НДС ${M.general.vat?pct(M.general.vat):'не начисляется (льгота общепита)'}.</li>
+          <li><b>Доинвестировать</b> = самая глубокая точка денег нарастающим итогом минус стартовые инвестиции. Годы — календарные: ${r0.yrs[0].y} — ${r0.yrs[0].months} мес. с открытия.</li>
+        </ul></section>
+    </main></div>`;
+  if(matchMedia('(max-width:1000px)').matches)document.getElementById('panel').open=false;
+  document.getElementById('plPeriod').onchange=e=>{state.period=e.target.value;renderPL(last.r)};
+  wireParams();render();
+  new ResizeObserver(()=>{clearTimeout(window.__rt);window.__rt=setTimeout(drawCharts,80)}).observe(document.querySelector('.main'));
+}
+
+/* ======== Статус и сверка ======== */
+function renderStatus(){
+  const el=document.getElementById('status');
+  if(DEMO){el.innerHTML=`<span class="chip demo"><span class="dot"></span>Демо: снимок таблицы, запись выключена</span>`;return}
+  let chip='';const s=M.scenarios[D.selected];
+  if(s&&D.ref&&D.ref.np&&D.ref.np.length===36){
+    const r=run(s,M.general);let mx=0;
+    r.m.np.forEach((v,i)=>{mx=Math.max(mx,Math.abs(v-D.ref.np[i]))});r.m.revenue.forEach((v,i)=>{mx=Math.max(mx,Math.abs(v-D.ref.revenue[i]))});
+    chip=mx<1?`<span class="chip ok" title="Расчёт страницы совпадает с таблицей до рубля"><span class="dot"></span>Сверено с таблицей · ${esc(D.updated)}</span>`
+              :`<span class="chip warn" title="Формулы таблицы и страницы разошлись"><span class="dot"></span>Расхождение с таблицей до ${tys(mx)} в месяц</span>`;
+  }else chip=`<span class="chip"><span class="dot"></span>Обновлено ${esc(D.updated||'')}</span>`;
+  const miss=D.missing&&D.missing.length?`<span class="chip warn" title="${esc(D.missing.join('; '))}"><span class="dot"></span>Не найдено в таблице: ${D.missing.length}</span>`:'';
+  el.innerHTML=chip+miss+`<button class="linkbtn" id="reload" type="button">Обновить из таблицы</button><button class="linkbtn" id="logout" type="button">Выйти</button>`;
+  document.getElementById('reload').onclick=async()=>{try{const d=await api({action:'load',pass:state.pass});if(d.ok){state.msg=null;start(d)}else showGate(d.error)}catch(e){state.msg={err:'Не удалось обновить: '+e.message};renderActions()}};
+  document.getElementById('logout').onclick=()=>{store.del('mp');state.pass=null;showGate()};
+}
+
+/* ======== Пульт ======== */
+function rowHTML(p,val,base,g,locked){
+  const changed=Math.abs(val-base)>1e-9;
+  return `<div class="prow${changed?' changed':''}"><label for="p-${g}-${p.k}">${p.l}${locked?'<span class="hint">в таблице — формула</span>':''}</label>
+    <span class="inp"><input id="p-${g}-${p.k}" type="text" inputmode="decimal" value="${fmtIn(p,val)}" data-k="${p.k}" data-g="${g}" autocomplete="off"><span class="u">${p.u}</span></span>
+    <button class="reset" type="button" title="Вернуть значение из таблицы" aria-label="Вернуть: ${p.l}" data-k="${p.k}" data-g="${g}">↺</button></div>`;
+}
+function renderParams(){
+  const s=sc(),b=M.scenarios[state.scen],g=gen();
+  const ro=(l,v)=>`<div class="prow ro"><label>${l}</label><span class="val">${v}</span><span></span></div>`;
+  const avg=M.season.slice(0,12).reduce((a,c)=>a+c,0)/12;
+  const seas=M.season.slice(0,12).map((v,i)=>MON[(START.m+i)%12]+' '+Math.round(v/avg*100)).join(' · ');
+  document.getElementById('params').innerHTML=
+   `<div class="pgroup"><h3><span>Сценарий</span><span class="amb">${esc(b.name)}</span></h3>${SCEN_P.map(p=>rowHTML(p,s[p.k],b[p.k],'s',b.formula[p.k])).join('')}
+     ${ro('Выход на мощность, мес. 1–3',b.ramp.map(v=>Math.round(v*100)+'%').join(' · '))}${ro('Потолок оборачиваемости',nf1.format(b.cap)+' ×')}</div>
+    <div class="pgroup"><h3>Общие параметры</h3>${GEN_P.map(p=>rowHTML(p,g[p.k],M.general[p.k],'g',M.genFormula[p.k])).join('')}
+     ${ro('Аренда',nf0.format(M.rent)+' ₽/мес.')}${ro('Коммуналка',nf0.format(M.utilities)+' ₽/мес.')}
+     <div class="prow ro" style="grid-template-columns:1fr"><label>Сезонность, % к среднему<span class="hint">${seas}</span></label></div></div>`;
+  const n=Object.keys(state.ovS).length+Object.keys(state.ovG).length;
+  document.getElementById('chg').innerHTML=n?`<span class="amb">изменено: ${n}</span>`:'как в таблице';
+}
+function wireParams(){
+  const P=document.getElementById('params');
+  P.addEventListener('change',e=>{
+    const t=e.target;if(t.tagName!=='INPUT')return;
+    const p=(t.dataset.g==='s'?SCEN_P:GEN_P).find(x=>x.k===t.dataset.k),v=parseIn(p,t.value);
+    if(v===null){renderParams();return}
+    const base=t.dataset.g==='s'?M.scenarios[state.scen][p.k]:M.general[p.k],ov=t.dataset.g==='s'?state.ovS:state.ovG;
+    if(Math.abs(v-base)<1e-9)delete ov[p.k];else ov[p.k]=v;
+    state.msg=null;render();
+  });
+  P.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur()});
+  P.addEventListener('click',e=>{const b=e.target.closest('.reset');if(!b)return;delete(b.dataset.g==='s'?state.ovS:state.ovG)[b.dataset.k];render()});
+}
+function changesList(){
+  const L=[];
+  for(const k in state.ovS){const p=SCEN_P.find(x=>x.k===k);L.push({l:p.l+' · '+M.scenarios[state.scen].name,from:fmtIn(p,M.scenarios[state.scen][k]),to:fmtIn(p,state.ovS[k]),u:p.u,locked:M.scenarios[state.scen].formula[k]})}
+  for(const k in state.ovG){const p=GEN_P.find(x=>x.k===k);L.push({l:p.l,from:fmtIn(p,M.general[k]),to:fmtIn(p,state.ovG[k]),u:p.u,locked:M.genFormula[k]})}
+  return L;
+}
+function renderActions(){
+  const n=Object.keys(state.ovS).length+Object.keys(state.ovG).length,L=changesList();
+  let h=`<button class="btn" id="rS" type="button"${Object.keys(state.ovS).length?'':' disabled'}>Вернуть параметры сценария</button>
+         <button class="btn" id="rA" type="button"${n?'':' disabled'}>Вернуть всё как в таблице</button>`;
+  if(state.saveOpen&&n&&!DEMO){
+    h+=`<div class="savebox"><b>Записать в таблицу</b><ul>${L.map(c=>`<li>${esc(c.l)}: ${c.from} → <b>${c.to}</b> ${c.u}${c.locked?' <span class="neg">(формула — не запишется)</span>':''}</li>`).join('')}</ul>
+      <div class="row2"><input id="pin" type="password" inputmode="numeric" placeholder="PIN" aria-label="PIN для записи"><button class="btn primary" id="doSave" type="button">Записать</button></div>
+      <button class="linkbtn" id="cancelSave" type="button">Отмена</button></div>`;
+  }else h+=`<button class="btn primary" id="openSave" type="button"${n&&!DEMO?'':' disabled'}>Сохранить в таблицу…</button>`;
+  if(state.msg)h+=`<div class="msg ${state.msg.err?'err':'ok'}" role="status">${state.msg.err?esc(state.msg.err):state.msg.html}</div>`;
+  h+=`<span class="note">${DEMO?'Демо-режим: запись в таблицу работает в версии со скриптом.':'Изменения живут только на этой странице, пока вы не сохраните их по PIN. Обновление страницы возвращает цифры из таблицы.'}</span>`;
+  const A=document.getElementById('actions');A.innerHTML=h;
+  A.querySelector('#rS').onclick=()=>{state.ovS={};state.msg=null;render()};
+  A.querySelector('#rA').onclick=()=>{state.ovS={};state.ovG={};state.msg=null;render()};
+  const o=A.querySelector('#openSave');if(o)o.onclick=()=>{state.saveOpen=true;renderActions();A.querySelector('#pin')?.focus()};
+  const c=A.querySelector('#cancelSave');if(c)c.onclick=()=>{state.saveOpen=false;renderActions()};
+  const s=A.querySelector('#doSave');if(s)s.onclick=doSave;
+  const pin=A.querySelector('#pin');if(pin)pin.onkeydown=e=>{if(e.key==='Enter')doSave()};
+}
+async function doSave(){
+  const pin=document.getElementById('pin').value,btn=document.getElementById('doSave');
+  if(!pin){state.msg={err:'Введите PIN'};return renderActions()}
+  btn.disabled=true;btn.textContent='Записываю…';
+  try{
+    const d=await api({action:'save',pass:state.pass,pin,scenario:state.scen,scen:state.ovS,gen:state.ovG});
+    if(!d.ok){state.msg={err:d.error||'Не удалось записать'};state.saveOpen=true;return renderActions()}
+    const sk=(d.skipped||[]).map(x=>`<li>${esc(x.label)}: ${esc(x.reason)}</li>`).join('');
+    state.ovS={};state.ovG={};state.saveOpen=false;
+    state.msg={html:`Записано в таблицу: ${(d.saved||[]).length}.${sk?` Не записано:<ul style="margin:4px 0 0;padding-left:16px">${sk}</ul>`:''}`};
+    start(d);
+  }catch(e){state.msg={err:'Не удалось связаться с таблицей: '+e.message};state.saveOpen=true;renderActions()}
+}
+
+/* ======== Вывод и KPI ======== */
+const Y3=r=>r.yrs.filter(y=>y.months>=10).slice(0,3);
+function renderHero(r,g){
+  const s=sc(),pb=r.payback>=0;
+  const big=r.extra>0?`<div><span class="eyebrow">Нужно доинвестировать</span><div class="bignum neg">${minus(nf1.format(r.extra/1e6))}<small>млн ₽</small></div></div>`
+                     :`<div><span class="eyebrow">Доинвестировать</span><div class="bignum pos">0<small>млн ₽</small></div></div>`;
+  const txt=r.extra>0
+    ?`Сверх стартовых ${mln(g.invest)} понадобится ещё ${mln(r.extra)}. Самая низкая точка по деньгам — <b>${mLabel(r.minIdx)}</b>, ${mln(r.minBal)}. Всего на проект нужно ${mln(r.totalNeed)}.`
+    :`Стартовых ${mln(g.invest)} хватает: самая низкая точка — ${mln(r.minBal)} в ${mLabel(r.minIdx)}.`;
+  document.getElementById('hero').innerHTML=`${big}<div><span class="eyebrow">Вывод · ${esc(s.name)} сценарий</span><p style="margin-top:6px">${txt}</p>
+    <div class="facts">
+      <div class="fact"><span class="eyebrow">Окупаемость</span><b class="${pb?'':'neg'}">${pb?(r.payback+1)+' мес.':'не окупается'}</b><span class="note">${pb?mLabel(r.payback):'за 36 месяцев'}</span></div>
+      <div class="fact"><span class="eyebrow">Первый месяц в плюсе</span><b>${r.firstPlus>=0?mLabel(r.firstPlus):'—'}</b><span class="note">по чистой прибыли</span></div>
+      <div class="fact"><span class="eyebrow">Итог за 36 месяцев</span><b class="${r.m.balance[35]<0?'neg':'pos'}">${mln(r.m.balance[35])}</b><span class="note">после возврата инвестиций</span></div>
+    </div></div>`;
+  const ys=Y3(r),y0=ys[0];
+  const yrs=f=>`<div class="years">${ys.map(y=>`<div class="yr"><span>${y.y}${y.months<12?' · '+y.months+' мес.':''}</span>${f(y)}</div>`).join('')}</div>`;
+  document.getElementById('kpis').innerHTML=`
+    <div class="kpi"><span class="eyebrow">Выручка в месяц, в среднем</span><div class="v">${nf1.format(y0.avgRev/1e6)}<small>млн ₽ · ${y0.y}</small></div>
+      <span class="note">≈ ${nf0.format(y0.avgRev/AREA_M2/1e3)} тыс. ₽ с 1 м² в месяц</span>${yrs(y=>`<b>${mln(y.avgRev)}</b>`)}</div>
+    <div class="kpi"><span class="eyebrow">Чистая прибыль в месяц, в среднем</span><div class="v ${y0.avgNp<0?'neg':''}">${minus(nf1.format(y0.avgNp/1e6))}<small>млн ₽ · маржа ${pct(y0.margin)}</small></div>
+      <span class="note">${y0.y}, с выходом на мощность</span>${yrs(y=>`<b class="${y.avgNp<0?'neg':''}">${mln(y.avgNp)}</b><i>маржа ${pct(y.margin)}</i>`)}</div>
+    <div class="kpi"><span class="eyebrow">Гостей в день, в среднем</span><div class="v">${nf0.format(y0.guests/y0.days)}<small>чел. · ${y0.y}</small></div>
+      <span class="note">средний чек на старте ${rub(r.m.check[0])}</span>${yrs(y=>`<b>${nf0.format(y.guests/y.days)}</b><i>${nf0.format(y.guests)} за ${y.months<12?y.months+' мес.':'год'}</i>`)}</div>`;
+}
+
+/* ======== Графики ======== */
+const C=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function niceTicks(lo,hi,n=4){const span=hi-lo||1,raw=span/n,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p,st=(m<1.5?1:m<3?2:m<7?5:10)*p;
+  const a=Math.floor(lo/st)*st,b=Math.ceil(hi/st)*st,t=[];for(let v=a;v<=b+st/2;v+=st)t.push(+v.toFixed(10));return t}
+function frame(el,h){const W=Math.max(280,el.clientWidth),pad={l:54,r:16,t:18,b:30};return{W,H:h,pad,iw:W-pad.l-pad.r,ih:h-pad.t-pad.b}}
+function xAxis(f,n){let s='';const bw=f.iw/n;
+  for(let i=0;i<n;i++){const x=f.pad.l+bw*(i+.5),mm=(START.m+i)%12;
+    if(mm===0||i===0){s+=`<line x1="${f.pad.l+bw*i}" x2="${f.pad.l+bw*i}" y1="${f.pad.t}" y2="${f.H-f.pad.b+4}" stroke="${C('--line2')}"/><text x="${f.pad.l+bw*i+5}" y="${f.H-8}" class="lbl">${yearOf(i)}</text>`}
+    else if(mm%3===0&&f.W>540&&i>1)s+=`<text x="${x}" y="${f.H-8}" text-anchor="middle">${MON[mm]}</text>`}
+  return s}
+function yAxis(f,ticks,y,fmt){return ticks.map(t=>`<line x1="${f.pad.l}" x2="${f.W-f.pad.r}" y1="${y(t)}" y2="${y(t)}" stroke="${t===0?C('--line2'):C('--line')}" ${t===0?'':'stroke-dasharray="2 5"'}/><text x="${f.pad.l-8}" y="${y(t)+4}" text-anchor="end">${fmt(t)}</text>`).join('')}
+const axM=v=>v===0?'0':minus(nf0.format(v/1e6))+' млн';
+function hover(el,f,n,tipFn,line){
+  const tip=document.createElement('div');tip.className='tip';tip.hidden=true;el.appendChild(tip);
+  const svg=el.querySelector('svg'),bw=f.iw/n,NS='http://www.w3.org/2000/svg';
+  let cross=null,band=null;
+  if(line){cross=document.createElementNS(NS,'line');cross.setAttribute('stroke',C('--muted'));cross.setAttribute('stroke-dasharray','3 3');cross.setAttribute('y1',f.pad.t);cross.setAttribute('y2',f.H-f.pad.b);cross.style.display='none';svg.appendChild(cross)}
+  else{band=document.createElementNS(NS,'rect');band.setAttribute('fill',C('--ink'));band.setAttribute('fill-opacity','.05');band.setAttribute('y',f.pad.t);band.setAttribute('height',f.ih);band.setAttribute('width',bw);band.style.display='none';svg.insertBefore(band,svg.firstChild)}
+  const hide=()=>{tip.hidden=true;if(cross)cross.style.display='none';if(band)band.style.display='none'};
+  svg.addEventListener('pointermove',e=>{const r=svg.getBoundingClientRect(),sx=(e.clientX-r.left)*f.W/r.width,i=Math.floor((sx-f.pad.l)/bw);
+    if(i<0||i>=n)return hide();const {html,y}=tipFn(i);tip.innerHTML=html;tip.hidden=false;
+    const cx=f.pad.l+bw*(i+.5);tip.style.left=Math.min(Math.max(cx*r.width/f.W,90),r.width-90)+'px';tip.style.top=Math.max(40,y*r.height/f.H)+'px';
+    if(cross){cross.setAttribute('x1',cx);cross.setAttribute('x2',cx);cross.style.display=''}
+    if(band){band.setAttribute('x',f.pad.l+bw*i);band.style.display=''}});
+  svg.addEventListener('pointerleave',hide);
+}
+function chartRev(el,r){
+  const f=frame(el,290),n=36,rev=r.m.revenue,np=r.m.np;
+  const t=niceTicks(Math.min(0,...np),Math.max(...rev),4),y0=t[0],y1=t[t.length-1],y=v=>f.pad.t+f.ih*(1-(v-y0)/(y1-y0));
+  const bw=f.iw/n,w=Math.max(2,(bw-4)/2-1);
+  let s=yAxis(f,t,y,axM)+xAxis(f,n);
+  for(let i=0;i<n;i++){const x=f.pad.l+bw*i+(bw-2*w-2)/2,v=np[i];
+    s+=`<rect x="${x}" y="${y(rev[i])}" width="${w}" height="${Math.max(1,y(0)-y(rev[i]))}" rx="2" fill="${C('--rev')}"/>`;
+    s+=`<rect x="${x+w+2}" y="${v>=0?y(v):y(0)}" width="${w}" height="${Math.max(1,Math.abs(y(v)-y(0)))}" rx="2" fill="${C(v>=0?'--pos':'--neg')}"/>`}
+  el.innerHTML=`<svg viewBox="0 0 ${f.W} ${f.H}" role="img" aria-label="Выручка и чистая прибыль по месяцам">${s}</svg>`;
+  hover(el,f,n,i=>({html:`<b>${mLabel(i)}</b><br>Выручка <b>${mln(rev[i])}</b><br>Прибыль <b>${mln(np[i])}</b>`,y:y(Math.max(rev[i],np[i]))}));
+}
+function chartBal(el,r,g){
+  const f=frame(el,270),n=36,b=r.m.balance;
+  const t=niceTicks(Math.min(...b,-g.invest),Math.max(0,...b),4),y0=t[0],y1=t[t.length-1],y=v=>f.pad.t+f.ih*(1-(v-y0)/(y1-y0));
+  const bw=f.iw/n,x=i=>f.pad.l+bw*(i+.5),pts=b.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+  const area=`M${x(0)},${y(0)} L${pts.join(' L')} L${x(n-1)},${y(0)} Z`;
+  const lab=(i,v,txt,dy,col)=>{const right=i>26;return `<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="${C(col)}" stroke="${C('--card')}" stroke-width="2"/><text x="${x(i)+(right?-9:9)}" y="${y(v)+dy}" text-anchor="${right?'end':'start'}" class="lbl">${txt}</text>`};
+  let s=yAxis(f,t,y,axM)+xAxis(f,n)+`<defs><clipPath id="cP"><rect x="0" y="0" width="${f.W}" height="${y(0)}"/></clipPath><clipPath id="cN"><rect x="0" y="${y(0)}" width="${f.W}" height="${f.H}"/></clipPath></defs>
+    <path d="${area}" fill="${C('--pos')}" fill-opacity=".16" clip-path="url(#cP)"/><path d="${area}" fill="${C('--neg')}" fill-opacity=".16" clip-path="url(#cN)"/>
+    <line x1="${f.pad.l}" x2="${f.W-f.pad.r}" y1="${y(-g.invest)}" y2="${y(-g.invest)}" stroke="${C('--acc')}" stroke-dasharray="6 5"/>
+    <text x="${f.W-f.pad.r}" y="${y(-g.invest)-7}" text-anchor="end" style="fill:var(--acc)">стартовые инвестиции ${mln(g.invest)}</text>
+    <polyline points="${pts.join(' ')}" fill="none" stroke="${C('--ink')}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  s+=lab(r.minIdx,r.minBal,`минимум ${mln(r.minBal)} · ${mLabel(r.minIdx)}`,18,'--neg');
+  if(r.payback>=0)s+=lab(r.payback,b[r.payback],`окупаемость · ${mLabel(r.payback)}`,-11,'--pos');
+  el.innerHTML=`<svg viewBox="0 0 ${f.W} ${f.H}" role="img" aria-label="Деньги нарастающим итогом">${s}</svg>`;
+  hover(el,f,n,i=>({html:`<b>${mLabel(i)}</b><br>Нарастающим итогом <b>${mln(b[i])}</b><br>Прибыль месяца <b>${mln(r.m.np[i])}</b>`,y:y(b[i])}),true);
+}
+function chartLine(el,vals,cap,capLbl,fmtAx,fmtTip,label,col){
+  const f=frame(el,220),n=36,top=cap&&cap<Math.max(...vals)*3?Math.max(cap,...vals):Math.max(...vals),t=niceTicks(0,top*1.04,4),y1=t[t.length-1],y=v=>f.pad.t+f.ih*(1-v/y1);
+  const bw=f.iw/n,x=i=>f.pad.l+bw*(i+.5),pts=vals.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+  let s=yAxis(f,t,y,fmtAx)+xAxis(f,n);
+  if(cap&&cap<=y1)s+=`<line x1="${f.pad.l}" x2="${f.W-f.pad.r}" y1="${y(cap)}" y2="${y(cap)}" stroke="${C('--acc')}" stroke-dasharray="6 5"/><text x="${f.W-f.pad.r}" y="${y(cap)-6}" text-anchor="end" style="fill:var(--acc)">${capLbl}</text>`;
+  const id='g'+Math.random().toString(36).slice(2,7);
+  s+=`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".32"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+    <path d="M${x(0)},${y(0)} L${pts.join(' L')} L${x(n-1)},${y(0)} Z" fill="url(#${id})"/><polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="${x(n-1)}" cy="${y(vals[n-1])}" r="4" fill="${col}" stroke="${C('--card')}" stroke-width="2"/>`;
+  el.innerHTML=`<svg viewBox="0 0 ${f.W} ${f.H}" role="img" aria-label="${label}">${s}</svg>`;
+  hover(el,f,n,i=>({html:`<b>${mLabel(i)}</b><br>${fmtTip(vals[i])}`,y:y(vals[i])}),true);
+}
+
+/* ======== Таблицы ======== */
+function renderCompare(g){
+  const ids=Object.keys(M.scenarios),res=ids.map(k=>[k,run(k===state.scen?sc():M.scenarios[k],g)]);
+  const ed=Object.keys(state.ovS).length,ys=Y3(res[0][1]);
+  const row=(l,f,cls='')=>`<tr class="${cls}"><td>${l}</td>${res.map(([k,r])=>`<td class="${k===state.scen?'on':''}">${f(r)}</td>`).join('')}</tr>`;
+  const sg=v=>`<span class="${v<0?'neg':''}">${mln(v)}</span>`;
+  document.getElementById('cmp').innerHTML=`<thead><tr><th></th>${res.map(([k])=>`<th class="${k===state.scen?'on':''}">${esc(M.scenarios[k].name)}${k===state.scen&&ed?' · с правками':''}</th>`).join('')}</tr></thead><tbody>`+
+    row('Гостей в день, '+ys[0].y,r=>nf0.format(Y3(r)[0].guests/Y3(r)[0].days))+
+    row('Средний чек на старте',r=>rub(r.m.check[0]))+
+    ys.map((y,j)=>row('Выручка в месяц, '+y.y,r=>mln(Y3(r)[j].avgRev))).join('')+
+    ys.map((y,j)=>row('Чистая прибыль в месяц, '+y.y,r=>sg(Y3(r)[j].avgNp)+` <span class="muted">· ${pct(Y3(r)[j].margin)}</span>`)).join('')+
+    row('Окупаемость',r=>r.payback>=0?`${r.payback+1} мес.`:'<span class="pill">нет</span>','total')+
+    row('Доинвестировать',r=>r.extra>0?`<span class="neg">${mln(r.extra)}</span>`:'0','total')+
+    row('Итог за 36 месяцев',r=>sg(r.m.balance[35]))+'</tbody>';
+}
+function renderPL(r){
+  const per=state.period,m=r.m,sum=a=>a.reduce((x,y)=>x+y,0),yrs=r.yrs;
+  const idxOf=y=>{const o=[];for(let i=0;i<36;i++)if(yearOf(i)===y)o.push(i);return o};
+  const agg=per==='y'?k=>yrs.map(y=>sum(idxOf(y.y).map(i=>m[k][i]))):k=>idxOf(yrs[+per].y).map(i=>m[k][i]);
+  const add=(...a)=>a[0].map((v,i)=>a.reduce((s,x)=>s+x[i],0));
+  const L=[['Выручка',agg('revenue'),'total'],['в т.ч. кальяны',agg('hookahRev'),'sub'],['Закуп',agg('purchase'),'sub'],['ФОТ линейки, проценты, кальянщики',add(agg('fot'),agg('pctLine'),agg('hookahPay')),'sub'],['Аренда и коммуналка',add(agg('rent'),agg('util')),'sub'],
+    ['Валовая прибыль',agg('gross'),'total'],['Постоянные и обслуживание',add(agg('fixed'),agg('service')),'sub'],['ФОТ АУП, премии, гендиректор',agg('aupSum'),'sub'],['Коммерческие расходы',agg('commercial'),'sub'],
+    ['Эквайринг и административные',add(agg('acq'),agg('admin')),'sub'],['Прибыль до налогов',agg('pbt'),'total'],['Налоги и взносы',agg('taxes'),'sub'],['Чистая прибыль',agg('np'),'total']];
+  const fmt=per==='y'?mln:tys,cols=per==='y'?yrs.map(y=>y.y+(y.months<12?' · '+y.months+' мес.':'')):idxOf(yrs[+per].y).map(i=>MON[(START.m+i)%12]);
+  const rev=agg('revenue'),np=agg('np');
+  let h=`<thead><tr><th>${per==='y'?'₽':'тыс. ₽ · '+yrs[+per].y}</th>${cols.map(c=>`<th>${c}</th>`).join('')}${per==='y'?'<th>36 мес.</th>':''}</tr></thead><tbody>`;
+  for(const [l,v,cls] of L)h+=`<tr class="${cls}"><td>${l}</td>${v.map(x=>`<td class="${x<0?'neg':''}">${fmt(x)}</td>`).join('')}${per==='y'?`<td class="${sum(v)<0?'neg':''}">${fmt(sum(v))}</td>`:''}</tr>`;
+  h+=`<tr><td>Маржа</td>${np.map((v,i)=>`<td class="${v<0?'neg':''}">${pct(v/rev[i])}</td>`).join('')}${per==='y'?`<td>${pct(sum(np)/sum(rev))}</td>`:''}</tr></tbody>`;
+  document.getElementById('pl').innerHTML=h;
+}
+
+/* ======== Сборка ======== */
+let last;
+function render(){
+  const s=sc(),g=gen(),r=run(s,g);last={r,g,s};
+  document.getElementById('tabs').innerHTML=Object.keys(M.scenarios).map(k=>`<button type="button" data-s="${esc(k)}" aria-pressed="${k===state.scen}">${esc(M.scenarios[k].name)}</button>`).join('');
+  document.getElementById('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;state.scen=b.dataset.s;state.ovS={};state.msg=null;render()};
+  renderStatus();renderParams();renderActions();renderHero(r,g);drawCharts();renderCompare(g);renderPL(r);
+}
+function drawCharts(){
+  if(!last)return;const {r,g,s}=last,cap=g.capacity*s.cap;
+  chartRev(document.getElementById('chRev'),r);
+  chartBal(document.getElementById('chBal'),r,g);
+  document.getElementById('capNote').textContent=`потолок зала ${nf0.format(cap)} в день`;
+  document.getElementById('chkNote').textContent=`потолок ${nf0.format(M.checkCap)} ₽`;
+  chartLine(document.getElementById('chGuests'),r.m.gpd,cap,'потолок зала',v=>nf0.format(v),v=>`<b>${nf0.format(v)}</b> гостей в день`,'Гостей в день',C('--rev'));
+  chartLine(document.getElementById('chCheck'),r.m.check,M.checkCap,'потолок чека',v=>nf0.format(v),v=>`чек <b>${rub(v)}</b>`,'Средний чек',C('--acc'));
+}
+
+/* ======== Запуск ======== */
+if(DEMO)start(DEMO);
+else if(!API_URL||API_URL.indexOf('__')===0)document.getElementById('app').innerHTML='<div class="gate"><div class="card" style="max-width:520px">Не указан адрес скрипта. Вставьте ссылку веб-приложения Apps Script в константу API_URL в начале скрипта страницы.</div></div>';
+else{const pw=store.get('mp');pw?login(pw):showGate()}
+</script>
